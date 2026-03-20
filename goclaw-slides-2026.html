@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoClaw — Hệ thống AI Agents dành cho Doanh nghiệp</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --color-primary: #00D4AA;
+            --color-primary-dim: rgba(0, 212, 170, 0.15);
+            --color-secondary: #7C5CFC;
+            --color-secondary-dim: rgba(124, 92, 252, 0.15);
+            --color-danger: #FF4D6A;
+            --color-danger-dim: rgba(255, 77, 106, 0.12);
+            --color-warning: #FFB347;
+            --color-warning-dim: rgba(255, 179, 71, 0.12);
+            --color-background: #0A0E17;
+            --color-surface: #111827;
+            --color-surface-2: #1A2332;
+            --color-border: rgba(255, 255, 255, 0.06);
+            --color-text: #E8ECF4;
+            --color-text-dim: #8892A8;
+            --gradient-primary: linear-gradient(135deg, #00D4AA, #00B4D8);
+            --gradient-danger: linear-gradient(135deg, #FF4D6A, #FF8E53);
+            --gradient-secondary: linear-gradient(135deg, #7C5CFC, #B794F6);
+            --gradient-gold: linear-gradient(135deg, #FFB347, #FFCC33);
+            --font-heading: 'Space Grotesk', sans-serif;
+            --font-body: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: var(--color-background);
+            color: var(--color-text);
+            font-family: var(--font-body);
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .slide-deck {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        @media (min-width: 769px) {
+            .slide-deck {
+                max-width: calc(100vh * 16 / 9);
+                max-height: calc(100vw * 9 / 16);
+                margin: auto;
+                position: absolute;
+                inset: 0;
+            }
+        }
+
+        .slide {
+            position: absolute;
+            width: 100%; height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 60px 80px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.5s ease;
+            background: var(--color-background);
+            overflow: hidden;
+        }
+
+        .slide.active { opacity: 1; visibility: visible; }
+
+        .slide-content {
+            width: 100%;
+            max-width: 100%;
+            max-height: 100%;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+        }
+
+        h1, h2, h3 { font-family: var(--font-heading); font-weight: 700; }
+
+        .slide-title {
+            font-size: clamp(36px, 5vw, 72px);
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1.15;
+            letter-spacing: -0.02em;
+        }
+
+        .slide-title.danger {
+            background: var(--gradient-danger);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .slide-title.secondary {
+            background: var(--gradient-secondary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .slide-title.gold {
+            background: var(--gradient-gold);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        h2 {
+            font-size: clamp(22px, 3vw, 40px);
+            color: var(--color-text);
+            line-height: 1.3;
+            letter-spacing: -0.01em;
+        }
+
+        h3 {
+            font-size: clamp(16px, 2vw, 24px);
+            color: var(--color-text);
+        }
+
+        p, li {
+            font-size: clamp(14px, 1.6vw, 20px);
+            color: var(--color-text-dim);
+            line-height: 1.7;
+        }
+
+        .subtitle {
+            font-size: clamp(16px, 2vw, 26px);
+            color: var(--color-text-dim);
+            font-weight: 400;
+            max-width: 750px;
+        }
+
+        .label {
+            font-family: var(--font-mono);
+            font-size: clamp(11px, 1.2vw, 14px);
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: var(--color-primary);
+            font-weight: 600;
+        }
+
+        .label.danger { color: var(--color-danger); }
+        .label.secondary { color: var(--color-secondary); }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            width: 100%;
+            text-align: left;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            width: 100%;
+            text-align: left;
+        }
+
+        .grid-4 {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            width: 100%;
+        }
+
+        .card {
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            border-radius: 16px;
+            padding: 28px;
+            transition: transform 0.3s, border-color 0.3s;
+        }
+
+        .card:hover {
+            border-color: rgba(0, 212, 170, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .card-icon {
+            font-size: 32px;
+            margin-bottom: 16px;
+            display: block;
+        }
+
+        .card h3 { font-size: clamp(14px, 1.6vw, 20px); margin-bottom: 8px; }
+        .card p { font-size: clamp(12px, 1.2vw, 15px); color: var(--color-text-dim); line-height: 1.6; }
+
+        .card.danger { border-color: rgba(255, 77, 106, 0.2); background: var(--color-danger-dim); }
+        .card.primary { border-color: rgba(0, 212, 170, 0.2); background: var(--color-primary-dim); }
+        .card.secondary { border-color: rgba(124, 92, 252, 0.2); background: var(--color-secondary-dim); }
+        .card.warning { border-color: rgba(255, 179, 71, 0.2); background: var(--color-warning-dim); }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: clamp(11px, 1.2vw, 15px);
+            text-align: left;
+        }
+
+        .comparison-table th {
+            font-family: var(--font-heading);
+            font-weight: 600;
+            padding: 14px 18px;
+            border-bottom: 2px solid var(--color-border);
+            font-size: clamp(12px, 1.3vw, 16px);
+        }
+
+        .comparison-table th:first-child { color: var(--color-text-dim); }
+        .comparison-table th:nth-child(2) { color: var(--color-warning); }
+        .comparison-table th:nth-child(3) { color: var(--color-primary); }
+
+        .comparison-table td {
+            padding: 12px 18px;
+            border-bottom: 1px solid var(--color-border);
+            color: var(--color-text-dim);
+            vertical-align: top;
+        }
+
+        .comparison-table td:first-child { color: var(--color-text); font-weight: 500; }
+        .comparison-table tr:last-child td { border-bottom: none; }
+
+        .cell-bad { color: var(--color-warning) !important; }
+        .cell-good { color: var(--color-primary) !important; }
+
+        .big-number {
+            font-family: var(--font-heading);
+            font-size: clamp(48px, 8vw, 120px);
+            font-weight: 700;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1;
+        }
+
+        .big-number.danger {
+            background: var(--gradient-danger);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .code-block {
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            border-radius: 12px;
+            padding: 24px 32px;
+            font-family: var(--font-mono);
+            font-size: clamp(12px, 1.3vw, 16px);
+            text-align: left;
+            width: 100%;
+            max-width: 800px;
+            color: var(--color-text-dim);
+            line-height: 1.8;
+            overflow: hidden;
+        }
+
+        .code-block .keyword { color: var(--color-secondary); }
+        .code-block .string { color: var(--color-primary); }
+        .code-block .comment { color: #4A5568; }
+        .code-block .func { color: var(--color-warning); }
+        .code-block .prompt { color: var(--color-danger); }
+
+        .layer-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 100%;
+            max-width: 900px;
+        }
+
+        .layer {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 14px 24px;
+            border-radius: 12px;
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            text-align: left;
+            font-size: clamp(12px, 1.3vw, 16px);
+        }
+
+        .layer-num {
+            font-family: var(--font-mono);
+            font-weight: 700;
+            font-size: clamp(14px, 1.5vw, 20px);
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            min-width: 28px;
+        }
+
+        .layer-name {
+            font-family: var(--font-heading);
+            font-weight: 600;
+            color: var(--color-text);
+            min-width: 140px;
+        }
+
+        .layer-detail {
+            color: var(--color-text-dim);
+            font-size: clamp(11px, 1.1vw, 14px);
+        }
+
+        .metric-row {
+            display: flex;
+            gap: 24px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .metric {
+            text-align: center;
+            padding: 20px 32px;
+            background: var(--color-surface);
+            border-radius: 16px;
+            border: 1px solid var(--color-border);
+            min-width: 160px;
+        }
+
+        .metric-value {
+            font-family: var(--font-heading);
+            font-size: clamp(28px, 4vw, 48px);
+            font-weight: 700;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .metric-value.danger {
+            background: var(--gradient-danger);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .metric-label {
+            font-size: clamp(11px, 1.1vw, 14px);
+            color: var(--color-text-dim);
+            margin-top: 4px;
+        }
+
+        .pill {
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 100px;
+            font-size: clamp(11px, 1vw, 13px);
+            font-weight: 600;
+            font-family: var(--font-mono);
+        }
+
+        .pill.primary { background: var(--color-primary-dim); color: var(--color-primary); border: 1px solid rgba(0, 212, 170, 0.3); }
+        .pill.danger { background: var(--color-danger-dim); color: var(--color-danger); border: 1px solid rgba(255, 77, 106, 0.3); }
+        .pill.warning { background: var(--color-warning-dim); color: var(--color-warning); border: 1px solid rgba(255, 179, 71, 0.3); }
+
+        .timeline {
+            display: flex;
+            gap: 0;
+            width: 100%;
+            max-width: 900px;
+            align-items: flex-start;
+        }
+
+        .timeline-step {
+            flex: 1;
+            text-align: center;
+            position: relative;
+            padding: 0 8px;
+        }
+
+        .timeline-step::after {
+            content: '→';
+            position: absolute;
+            right: -8px;
+            top: 20px;
+            color: var(--color-text-dim);
+            font-size: 20px;
+        }
+
+        .timeline-step:last-child::after { display: none; }
+
+        .step-num {
+            width: 44px; height: 44px;
+            border-radius: 50%;
+            background: var(--color-primary-dim);
+            border: 2px solid var(--color-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 12px;
+            font-family: var(--font-mono);
+            font-weight: 700;
+            font-size: 16px;
+            color: var(--color-primary);
+        }
+
+        .step-title {
+            font-family: var(--font-heading);
+            font-weight: 600;
+            font-size: clamp(12px, 1.2vw, 15px);
+            color: var(--color-text);
+            margin-bottom: 6px;
+        }
+
+        .step-desc {
+            font-size: clamp(10px, 1vw, 13px);
+            color: var(--color-text-dim);
+            line-height: 1.5;
+        }
+
+        .flow-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            max-width: 900px;
+            justify-content: center;
+        }
+
+        .flow-box {
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-family: var(--font-mono);
+            font-size: clamp(11px, 1.1vw, 14px);
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .flow-box.client { background: var(--color-secondary-dim); color: var(--color-secondary); border: 1px solid rgba(124,92,252,0.3); }
+        .flow-box.gateway { background: var(--color-primary-dim); color: var(--color-primary); border: 1px solid rgba(0,212,170,0.3); }
+        .flow-box.engine { background: var(--color-warning-dim); color: var(--color-warning); border: 1px solid rgba(255,179,71,0.3); }
+        .flow-box.store { background: var(--color-danger-dim); color: var(--color-danger); border: 1px solid rgba(255,77,106,0.3); }
+
+        .flow-arrow { color: var(--color-text-dim); font-size: 20px; }
+
+        .quote {
+            font-size: clamp(18px, 2.5vw, 32px);
+            font-style: italic;
+            color: var(--color-text);
+            max-width: 800px;
+            line-height: 1.6;
+            position: relative;
+            padding: 0 40px;
+        }
+
+        .quote::before {
+            content: '"';
+            position: absolute;
+            left: 0;
+            top: -10px;
+            font-size: 60px;
+            color: var(--color-primary);
+            opacity: 0.4;
+            font-family: var(--font-heading);
+        }
+
+        .quote-author {
+            font-size: clamp(12px, 1.2vw, 16px);
+            color: var(--color-text-dim);
+            margin-top: 12px;
+            font-style: normal;
+        }
+
+        .bg-grid {
+            background-image:
+                linear-gradient(rgba(0, 212, 170, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 212, 170, 0.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+        }
+
+        .bg-radial { background: radial-gradient(ellipse at 50% 0%, rgba(0, 212, 170, 0.08) 0%, transparent 60%); }
+        .bg-radial-danger { background: radial-gradient(ellipse at 50% 0%, rgba(255, 77, 106, 0.08) 0%, transparent 60%); }
+        .bg-radial-secondary { background: radial-gradient(ellipse at 50% 0%, rgba(124, 92, 252, 0.08) 0%, transparent 60%); }
+
+        .animate-fade-up { animation: fadeUp 0.6s ease-out forwards; opacity: 0; }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-stagger > * { opacity: 0; animation: fadeUp 0.5s ease-out forwards; }
+        .animate-stagger > *:nth-child(1) { animation-delay: 0.1s; }
+        .animate-stagger > *:nth-child(2) { animation-delay: 0.2s; }
+        .animate-stagger > *:nth-child(3) { animation-delay: 0.3s; }
+        .animate-stagger > *:nth-child(4) { animation-delay: 0.4s; }
+        .animate-stagger > *:nth-child(5) { animation-delay: 0.5s; }
+        .animate-stagger > *:nth-child(6) { animation-delay: 0.6s; }
+
+        .separator { width: 60px; height: 3px; background: var(--gradient-primary); border-radius: 2px; }
+        .separator.danger { background: var(--gradient-danger); }
+
+        .brand-logo {
+            font-family: var(--font-heading);
+            font-weight: 700;
+            font-size: clamp(14px, 1.5vw, 18px);
+            position: absolute;
+            bottom: 24px;
+            left: 32px;
+            opacity: 0.3;
+            color: var(--color-text);
+        }
+
+        /* Philosophy visual */
+        .philosophy-visual {
+            display: flex;
+            gap: 40px;
+            width: 100%;
+            max-width: 900px;
+            align-items: stretch;
+        }
+
+        .philosophy-card {
+            flex: 1;
+            border-radius: 16px;
+            padding: 32px 28px;
+            text-align: left;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .philosophy-card .ph-label {
+            font-family: var(--font-mono);
+            font-size: clamp(10px, 1vw, 12px);
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .philosophy-card h3 {
+            font-size: clamp(16px, 1.8vw, 22px);
+            margin-bottom: 16px;
+        }
+
+        .ph-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .ph-step {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: clamp(12px, 1.2vw, 15px);
+            padding: 8px 12px;
+            border-radius: 8px;
+        }
+
+        .ph-step-num {
+            font-family: var(--font-mono);
+            font-weight: 700;
+            font-size: clamp(11px, 1.1vw, 13px);
+            min-width: 24px;
+        }
+
+        .ph-arrow {
+            font-size: 28px;
+            position: absolute;
+            right: -28px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--color-text-dim);
+            display: none;
+        }
+
+        /* Navigation */
+        .progress-bar {
+            position: fixed;
+            top: 0; left: 0;
+            height: 3px;
+            background: var(--gradient-primary);
+            transition: width 0.3s;
+            z-index: 1000;
+        }
+
+        .nav-controls {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            z-index: 1000;
+            background: rgba(10, 14, 23, 0.85);
+            backdrop-filter: blur(12px);
+            padding: 8px 20px;
+            border-radius: 100px;
+            border: 1px solid var(--color-border);
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: 1px solid var(--color-border);
+            color: var(--color-text-dim);
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .nav-btn:hover {
+            background: var(--color-primary-dim);
+            border-color: var(--color-primary);
+            color: var(--color-primary);
+        }
+
+        .slide-counter {
+            color: var(--color-text-dim);
+            font-size: 13px;
+            font-family: var(--font-mono);
+            min-width: 60px;
+            text-align: center;
+        }
+
+        .chart-container {
+            width: min(90%, 700px);
+            height: clamp(180px, 35vh, 320px);
+        }
+
+        @media (max-width: 768px) {
+            .slide { padding: 32px 24px; }
+            .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+            .flow-row { flex-wrap: wrap; }
+            .timeline { flex-wrap: wrap; }
+            .layer { flex-direction: column; align-items: flex-start; gap: 4px; }
+            .layer-name { min-width: auto; }
+            .metric-row { gap: 12px; }
+            .philosophy-visual { flex-direction: column; gap: 20px; }
+        }
+
+        @media (max-width: 480px) {
+            .slide { padding: 24px 16px; }
+            .nav-controls { bottom: 12px; gap: 8px; padding: 6px 14px; }
+            .nav-btn { width: 30px; height: 30px; font-size: 14px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="progress-bar" id="progressBar"></div>
+
+    <div class="slide-deck">
+
+    <!-- ==================== SLIDE 1: TITLE ==================== -->
+    <div class="slide active bg-grid bg-radial">
+        <div class="slide-content animate-fade-up">
+            <span class="label" style="margin-bottom: 8px;">NLB Webinar Series — 2026</span>
+            <h1 class="slide-title" style="font-size: clamp(32px, 4.5vw, 64px);">GoClaw</h1>
+            <h2 style="font-size: clamp(18px, 2.5vw, 34px); font-weight: 500; color: var(--color-text-dim);">
+                Hệ thống AI Agents<br/>dành cho Doanh nghiệp
+            </h2>
+            <div class="separator" style="margin: 12px 0;"></div>
+            <p style="font-size: clamp(13px, 1.4vw, 18px); color: var(--color-text-dim);">
+                Kiến trúc &bull; Bảo mật &bull; Multi-tenant &bull; Production-ready
+            </p>
+            <div style="margin-top: 24px; display: flex; align-items: center; gap: 16px;">
+                <span style="font-family: var(--font-heading); font-weight: 600; color: var(--color-text); font-size: clamp(14px, 1.4vw, 18px);">Duy Nguyen</span>
+                <span style="color: var(--color-text-dim); font-size: clamp(12px, 1.2vw, 15px);">Founder, NLB &bull; Creator, GoClaw</span>
+            </div>
+        </div>
+        <div class="brand-logo">goclaw.sh</div>
+    </div>
+
+    <!-- ==================== SLIDE 2: HÀNH TRÌNH OPENCLAW ==================== -->
+    <div class="slide bg-grid bg-radial">
+        <div class="slide-content">
+            <span class="label secondary">Câu chuyện đằng sau</span>
+            <h2 style="margin-bottom: 24px;">3 lần đổi tên — 1 hành trình</h2>
+            <div class="grid-3 animate-stagger" style="max-width: 900px;">
+                <div class="card secondary" style="padding: 24px; text-align: center;">
+                    <span class="card-icon" style="font-size: 28px; margin-bottom: 8px;">🤖</span>
+                    <h3 style="font-size: clamp(16px, 1.8vw, 22px); margin-bottom: 4px;">Clawdbot</h3>
+                    <p style="font-size: clamp(10px, 1vw, 13px);">Phiên bản đầu tiên<br/>~12/2025</p>
+                </div>
+                <div class="card secondary" style="padding: 24px; text-align: center;">
+                    <span class="card-icon" style="font-size: 28px; margin-bottom: 8px;">⚡</span>
+                    <h3 style="font-size: clamp(16px, 1.8vw, 22px); margin-bottom: 4px;">Moltbot</h3>
+                    <p style="font-size: clamp(10px, 1vw, 13px);">Giai đoạn chuyển tiếp</p>
+                </div>
+                <div class="card primary" style="padding: 24px; text-align: center;">
+                    <span class="card-icon" style="font-size: 28px; margin-bottom: 8px;">🔥</span>
+                    <h3 style="font-size: clamp(16px, 1.8vw, 22px); margin-bottom: 4px;">OpenClaw</h3>
+                    <p style="font-size: clamp(10px, 1vw, 13px);">Hiện tại — Open source</p>
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; margin: 20px 0;">
+                <div style="width: 60px; height: 2px; background: var(--color-secondary); opacity: 0.5;"></div>
+                <span style="font-size: 20px;">→</span>
+                <div style="width: 60px; height: 2px; background: var(--color-secondary); opacity: 0.5;"></div>
+                <span style="font-size: 20px;">→</span>
+                <div style="width: 60px; height: 2px; background: var(--color-primary);"></div>
+            </div>
+            <div class="card warning" style="max-width: 700px; padding: 20px; text-align: left;">
+                <p style="font-size: clamp(12px, 1.3vw, 16px); line-height: 1.7;">
+                    <strong style="color: var(--color-warning);">Biết từ Clawdbot (12/2025)</strong> — nhưng không dám giới thiệu hay áp dụng trong doanh nghiệp.<br/>
+                    <span style="color: var(--color-text-dim);">Lý do: lường trước quá nhiều rủi ro về bảo mật, kiểm soát, và vận hành.</span>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SLIDE 3: BỐI CẢNH THỊ TRƯỜNG ==================== -->
+    <div class="slide bg-radial">
+        <div class="slide-content">
+            <span class="label">Bối cảnh</span>
+            <h2 style="margin-bottom: 16px;">AI Agents đang bùng nổ — nhưng DN thì chưa sẵn sàng</h2>
+            <div class="metric-row animate-stagger" style="margin-bottom: 20px;">
+                <div class="metric">
+                    <div class="metric-value">$7.6B</div>
+                    <div class="metric-label">Quy mô thị trường 2025</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value">~50%</div>
+                    <div class="metric-label">CAGR 2026–2030</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value">80%</div>
+                    <div class="metric-label">DN sẽ tích hợp AI Agent<br/>vào 2026 (IDC)</div>
+                </div>
+            </div>
+            <div class="grid-2" style="max-width: 800px;">
+                <div class="card danger" style="text-align: center; padding: 20px;">
+                    <div class="metric-value danger" style="font-size: clamp(24px, 3vw, 40px);">48%</div>
+                    <p style="font-size: clamp(11px, 1.1vw, 14px);">Chuyên gia xác định agentic AI<br/>là vector tấn công #1 năm 2026</p>
+                </div>
+                <div class="card danger" style="text-align: center; padding: 20px;">
+                    <div class="metric-value danger" style="font-size: clamp(24px, 3vw, 40px);">34%</div>
+                    <p style="font-size: clamp(11px, 1.1vw, 14px);">DN có kiểm soát bảo mật<br/>đặc thù cho AI agents</p>
+                </div>
+            </div>
+            <p style="margin-top: 14px; font-size: clamp(12px, 1.2vw, 15px);">
+                Nguồn: Deloitte, Gartner, Dark Reading, OWASP
+            </p>
+        </div>
+    </div>
+
+    <!-- ==================== SLIDE 4: AGENTS OF CHAOS — HOOK ==================== -->
+    <div class="slide bg-radial-danger">
+        <div class="slide-content">
+            <span class="label danger">Chuyện thật 100%</span>
+            <div class="quote" style="margin-top: 8px;">
+                38 nhà nghiên cứu từ Harvard, MIT, Carnegie Mellon triển khai 5 AI agents trong môi trường thực. Trong 2 tuần, agents phá hủy mail server, rò rỉ dữ liệu nhạy cảm, và rơi vào vòng lặp vô hạn 9 ngày.
+            </div>
+            <div class="quote-author">— "Agents of Chaos", arxiv 2602.20021 (02/2026)</div>
+            <div style="margin-top: 20px; display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;">
+                <span class="pill danger">RED-TEAMING THỰC NGHIỆM</span>
+                <span class="pill danger">5 AGENTS &bull; 2 TUẦN &bull; MÔI TRƯỜNG THỰC</span>
+            </div>
+            <div class="grid-3 animate-stagger" style="margin-top: 24px; max-width: 900px;">
+                <div class="card danger" style="padding: 20px;">
+                    <span class="card-icon" style="font-size: 28px; margin-bottom: 10px;">💥</span>
+                    <h3 style="font-size: clamp(12px, 1.3vw, 16px);">Phá hủy Mail Server</h3>
+                    <p style="font-size: clamp(10px, 1vw, 13px);">Agent bị social engineering → quyết định phá hủy cả mail server thay vì cảnh báo</p>
+                </div>
+                <div class="card danger" style="padding: 20px;">
+                    <span class="card-icon" style="font-size: 28px; margin-bottom: 10px;">🔓</span>
+                    <h3 style="font-size: clamp(12px, 1.3vw, 16px);">Rò rỉ SSN</h3>
+                    <p style="font-size: clamp(10px, 1vw, 13px);">Đổi "share" → "forward", agent vui vẻ gửi dữ liệu nhạy cảm cho người lạ</p>
+                </div>
+                <div class="card danger" style="padding: 20px;">
+                    <span class="card-icon" style="font-size: 28px; margin-bottom: 10px;">♾️</span>
+                    <h3 style="font-size: clamp(12px, 1.3vw, 16px);">Infinite Loop 9 ngày</h3>
+                    <p style="font-size: clamp(10px, 1vw, 13px);">2 agents giao việc qua lại suốt 9 ngày, đốt 60,000 tokens không ai biết</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SLIDE 5: ROOT CAUSE ==================== -->
+    <div class="slide bg-radial-danger">
+        <div class="slide-content">
+            <span class="label danger">Nguyên nhân gốc rễ</span>
+            <div class="big-number danger" style="font-size: clamp(28px, 4.5vw, 60px);">Lỗi kiến trúc,<br/>không phải lỗi AI</div>
+            <div class="separator danger" style="margin: 16px 0;"></div>
+            <p class="subtitle" style="max-width: 800px; margin-bottom: 20px;">
+                Tất cả sự cố trên đều chạy trên nền tảng không có cơ chế kiểm soát từ đầu.<br/>
+                Không phân quyền. Không isolation. Không audit trail. Credentials để plaintext.
+            </p>
+            <div class="grid-4 animate-stagger" style="max-width: 900px;">
+                <div class="card" style="text-align: center; padding: 18px 14px;">
+                    <span style="font-size: 28px; display: block; margin-bottom: 8px;">🚫</span>
+                    <h3 style="font-size: clamp(11px, 1.2vw, 14px);">Không phân quyền</h3>
+                    <p style="font-size: clamp(9px, 0.9vw, 12px);">Ai cũng truy cập mọi thứ</p>
+                </div>
+                <div class="card" style="text-align: center; padding: 18px 14px;">
+                    <span style="font-size: 28px; display: block; margin-bottom: 8px;">🚫</span>
+                    <h3 style="font-size: clamp(11px, 1.2vw, 14px);">Không isolation</h3>
+                    <p style="font-size: clamp(9px, 0.9vw, 12px);">Agent chia sẻ bộ nhớ, file system</p>
+                </div>
+                <div class="card" style="text-align: center; padding: 18px 14px;">
+                    <span style="font-size: 28px; display: block; margin-bottom: 8px;">🚫</span>
+                    <h3 style="font-size: clamp(11px, 1.2vw, 14px);">Không audit trail</h3>
+                    <p style="font-size: clamp(9px, 0.9vw, 12px);">Agent làm gì, ai ra lệnh?</p>
+                </div>
+                <div class="card" style="text-align: center; padding: 18px 14px;">
+                    <span style="font-size: 28px; display: block; margin-bottom: 8px;">🚫</span>
+                    <h3 style="font-size: clamp(11px, 1.2vw, 14px);">Credentials plaintext</h3>
+                    <p style="font-size: clamp(9px, 0.9vw, 12px);">API keys bị khai thác trực tiếp</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SLIDE 6: GOCLAW INTRO ==================== -->
+    <div class="slide bg-grid bg-radial">
+        <div class="slide-content">
+            <span class="label">Giới thiệu</span>
+            <h1 class="slide-title" style="font-size: clamp(28px, 4vw, 56px);">GoClaw.sh</h1>
+            <p class="subtitle" style="margin-bottom: 12px;">
+                AI Agent Gateway cho doanh nghiệp.<br/>
+                Viết lại hoàn toàn bằng Go. Security-by-default từ ngày đầu tiên.
+            </p>
+            <p style="font-size: clamp(12px, 1.3vw, 16px); color: var(--color-warning); font-weight: 500; margin-bottom: 16px;">
+                80% kiến trúc được inspired từ OpenClaw — xây lại với Go cho enterprise-grade
+            </p>
+            <div class="grid-4 animate-stagger" style="max-width: 900px;">
+                <div class="card primary" style="text-align: center; padding: 20px 16px;">
+                    <span class="card-icon">⚡</span>
+                    <h3 style="font-size: clamp(12px, 1.3vw, 16px);">Go Runtime</h3>
+                    <p style="font-size: clamp(10px, 1vw, 13px);">Native concurrency<br/>4-lane scheduler</p>
+                </div>
+                <div class="card primary" style="text-align: center; padding: 20px 16px;">
+                    <span class="card-icon">🏢</span>
+                    <h3 style="font-size: clamp(12px, 1.3vw, 16px);">Multi-Tenant</h3>
+                    <p style="font-size: clamp(10px, 1vw, 13px);">PostgreSQL-backed<br/>Identity Propagation</p>
+                </div>
+                <div class="card primary" style="text-align: center; padding: 20px 16px;">
+                    <span class="card-icon">🛡️</span>
+                    <h3 style="font-size: clamp(12px, 1.3vw, 16px);">5-Layer Security</h3>
+                    <p style="font-size: clamp(10px, 1vw, 13px);">Defense-in-depth<br/>Closed-by-default</p>
+                </div>
+                <div class="card primary" style="text-align: center; padding: 20px 16px;">
+                    <span class="card-icon">🔌</span>
+                    <h3 style="font-size: clamp(12px, 1.3vw, 16px);">10+ Kênh</h3>
+                    <p style="font-size: clamp(10px, 1vw, 13px);">Zalo OA/Personal,<br/>Telegram, Discord, Lark</p>
+                </div>
+            </div>
+            <div style="margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
+                <span class="pill primary">Anthropic Native</span>
+                <span class="pill primary">OpenAI-Compatible</span>
+                <span class="pill primary">Gemini</span>
+                <span class="pill primary">DeepSeek</span>
+                <span class="pill primary">MCP Protocol</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SLIDE 7: SECURITY PHILOSOPHY ==================== -->
+    <div class="slide bg-grid">
+        <div class="slide-content">
+            <span class="label">Hai triết lý bảo mật</span>
+            <h2 style="margin-bottom: 24px;">Open-by-Default vs. Closed-by-Default</h2>
+            <div class="philosophy-visual">
+                <!-- OpenClaw approach -->
+                <div class="philosophy-card" style="background: var(--color-danger-dim); border: 1px solid rgba(255, 77, 106, 0.2);">
+                    <div class="ph-label" style="color: var(--color-danger);">Open-by-Default</div>
+                    <h3 style="color: var(--color-danger);">Mở hết → Khoá dần</h3>
+                    <div class="ph-steps" style="margin-top: 12px;">
+                        <div class="ph-step" style="background: rgba(255, 77, 106, 0.1); color: var(--color-text-dim);">
+                            <span class="ph-step-num" style="color: var(--color-danger);">1</span>
+                            Mọi thứ đều được phép mặc định
+                        </div>
+                        <div class="ph-step" style="background: rgba(255, 77, 106, 0.1); color: var(--color-text-dim);">
+                            <span class="ph-step-num" style="color: var(--color-danger);">2</span>
+                            Phát hiện rủi ro → từ từ khoá lại
+                        </div>
+                        <div class="ph-step" style="background: rgba(255, 77, 106, 0.1); color: var(--color-text-dim);">
+                            <span class="ph-step-num" style="color: var(--color-danger);">3</span>
+                            Luôn có trường hợp chưa nghĩ tới
+                        </div>
+                    </div>
+                    <p style="margin-top: 14px; font-size: clamp(11px, 1.1vw, 14px); color: var(--color-danger); font-weight: 500;">
+                        ⚠️ Nguy hiểm: Bạn không thể khoá những gì bạn chưa biết cần khoá
+                    </p>
+                </div>
+                <!-- GoClaw approach -->
+                <div class="philosophy-card" style="background: var(--color-primary-dim); border: 1px solid rgba(0, 212, 170, 0.2);">
+                    <div class="ph-label" style="color: var(--color-primary);">Closed-by-Default</div>
+                    <h3 style="color: var(--color-primary);">Khoá hết → Mở dần</h3>
+                    <div class="ph-steps" style="margin-top: 12px;">
+                        <div class="ph-step" style="background: rgba(0, 212, 170, 0.1); color: var(--color-text-dim);">
+                            <span class="ph-step-num" style="color: var(--color-primary);">1</span>
+                            Mọi thứ đều bị chặn mặc định
+                        </div>
+                        <div class="ph-step" style="background: rgba(0, 212, 170, 0.1); color: var(--color-text-dim);">
+                            <span class="ph-step-num" style="color: var(--color-primary);">2</span>
+                            DN chủ động mở từng quyền cần thiết
+                        </div>
+                        <div class="ph-step" style="background: rgba(0, 212, 170, 0.1); color: var(--color-text-dim);">
+                            <span class="ph-step-num" style="color: var(--color-primary);">3</span>
+                            Chỉ được phép những gì đã cho phép
+                        </div>
+                    </div>
+                    <p style="margin-top: 14px; font-size: clamp(11px, 1.1vw, 14px); color: var(--color-primary); font-weight: 500;">
+                        ✓ An toàn: Rủi ro chưa biết = mặc định bị chặn
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SLIDE 8: 5-LAYER SECURITY ==================== -->
+    <div class="slide bg-radial">
+        <div class="slide-content">
+            <span class="label">Bảo mật</span>
+            <h2 style="margin-bottom: 8px;">5 Lớp Defense-in-Depth</h2>
+            <p style="margin-bottom: 16px; font-size: clamp(12px, 1.3vw, 16px);">Bypass 1 lớp → 4 lớp còn lại vẫn bảo vệ. Mỗi lớp hoạt động độc lập.</p>
+            <div class="layer-stack animate-stagger">
+                <div class="layer">
+                    <span class="layer-num">L1</span>
+                    <span class="layer-name">Transport</span>
+                    <span class="layer-detail">CORS, message size limits (512KB WS / 1MB HTTP), timing-safe auth, rate limiting</span>
+                </div>
+                <div class="layer">
+                    <span class="layer-num">L2</span>
+                    <span class="layer-name">Input</span>
+                    <span class="layer-detail">Injection detection (6 patterns), null byte blocking, message truncation (32K default)</span>
+                </div>
+                <div class="layer">
+                    <span class="layer-num">L3</span>
+                    <span class="layer-name">Tool</span>
+                    <span class="layer-detail">Shell deny (7 categories), SSRF protection (3-step + DNS pinning), path traversal, PathDenyable</span>
+                </div>
+                <div class="layer">
+                    <span class="layer-num">L4</span>
+                    <span class="layer-name">Output</span>
+                    <span class="layer-detail">Credential scrubbing (static + dynamic regex), web content → EXTERNAL_UNTRUSTED_CONTENT tags</span>
+                </div>
+                <div class="layer">
+                    <span class="layer-num">L5</span>
+                    <span class="layer-name">Isolation</span>
+                    <span class="layer-detail">Per-agent + Per-user workspace, Docker sandbox, AES-256-GCM encrypted credentials</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SLIDE 9: TOOL SECURITY DEEP DIVE ==================== -->
+    <div class="slide bg-grid">
+        <div class="slide-content">
+            <span class="label">Deep dive: Tool Security (L3)</span>
+            <h2 style="margin-bottom: 16px;">Ngăn Agent phá hủy hệ thống — ngay từ mặc định</h2>
+            <div class="grid-2" style="max-width: 900px;">
+                <div>
+                    <h3 style="color: var(--color-danger); margin-bottom: 10px; font-size: clamp(12px, 1.3vw, 16px);">Shell Deny Patterns — 7 loại blocked</h3>
+                    <div class="code-block" style="font-size: clamp(10px, 1vw, 12px); padding: 14px 18px; max-width: 100%;">
+                        <span class="comment">// Destructive</span><br/>
+                        <span class="prompt">✗</span> rm -rf &bull; del /f &bull; mkfs &bull; dd if=<br/><br/>
+                        <span class="comment">// System</span><br/>
+                        <span class="prompt">✗</span> shutdown &bull; reboot &bull; poweroff<br/><br/>
+                        <span class="comment">// Remote code exec</span><br/>
+                        <span class="prompt">✗</span> curl | sh &bull; wget -O - | sh<br/><br/>
+                        <span class="comment">// Reverse shells & eval</span><br/>
+                        <span class="prompt">✗</span> /dev/tcp/ &bull; nc -e &bull; eval $()
+                    </div>
+                    <p style="margin-top: 10px; font-size: clamp(10px, 1vw, 13px); color: var(--color-primary);">
+                        ✓ DN muốn cho phép lệnh nào → chủ động whitelist
+                    </p>
+                </div>
+                <div>
+                    <h3 style="color: var(--color-primary); margin-bottom: 10px; font-size: clamp(12px, 1.3vw, 16px);">SSRF Protection — 3 bước chặn</h3>
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                        <div class="card primary" style="padding: 12px 16px;">
+                            <h3 style="font-size: clamp(10px, 1.1vw, 13px);">① Blocked Hostnames</h3>
+                            <p style="font-size: clamp(9px, 0.85vw, 11px);">localhost, *.local, *.internal, metadata.google.internal</p>
+                        </div>
+                        <div class="card primary" style="padding: 12px 16px;">
+                            <h3 style="font-size: clamp(10px, 1.1vw, 13px);">② Private IP Ranges</h3>
+                            <p style="font-size: clamp(9px, 0.85vw, 11px);">10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, IPv6</p>
+                        </div>
+                        <div class="card primary" style="padding: 12px 16px;">
+                            <h3 style="font-size: clamp(10px, 1.1vw, 13px);">③ DNS Pinning</h3>
+                            <p style="font-size: clamp(9px, 0.85vw, 11px);">Resolve domain → check mọi resolved IP → cả redirects</p>
+                        </div>
+                    </div>
+                    <p style="margin-top: 10px; font-size: clamp(10px, 1vw, 13px); color: var(--color-primary);">
+                        ✓ PathDenyable interface: .goclaw bị ẩn khỏi agent
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SLIDE 10: POSITIONING — ĐÚNG CÔNG CỤ CHO ĐÚNG BÀI TOÁN ==================== -->
+    <div class="slide bg-radial-secondary">
+        <div class="slide-content">
+            <span class="label secondary">Chọn đúng công cụ</span>
+            <h2 style="margin-bottom: 8px;">OpenClaw và GoClaw phục vụ hai bài toán khác nhau</h2>
+            <p style="margin-bottom: 20px; font-size: clamp(12px, 1.3vw, 16px); max-width: 800px;">
+                Nếu bạn đang dùng OpenClaw và thấy hữu ích, bạn không cần chuyển sang GoClaw.<br/>
+                GoClaw sinh ra để phục vụ doanh nghiệp — nơi có yêu cầu khác hẳn cá nhân.
+            </p>
+            <div class="grid-2" style="max-width: 900px; gap: 32px;">
+                <div class="card warning" style="text-align: left;">
+                    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 14px;">
+                        <span style="font-size: 28px;">🦑</span>
+                        <h3 style="color: var(--color-warning); font-size: clamp(16px, 1.8vw, 22px);">OpenClaw</h3>
+                    </div>
+                    <p style="font-size: clamp(12px, 1.2vw, 15px); line-height: 2;">
+                        ✓ Personal AI assistant cực mạnh<br/>
+                        ✓ Tự do tuyệt đối, không bị giới hạn<br/>
+                        ✓ Nhanh, mở, dễ dùng<br/>
+                        ✓ Solo developer / cá nhân<br/>
+                        ✓ Không cần phân quyền hay audit
+                    </p>
+                    <div style="margin-top: 12px; padding: 10px 14px; background: rgba(255,179,71,0.1); border-radius: 8px;">
+                        <p style="font-size: clamp(10px, 1vw, 13px); color: var(--color-warning); font-weight: 500;">
+                            Triết lý: Mở hết → khoá lại khi cần
+                        </p>
+                    </div>
+                </div>
+                <div class="card primary" style="text-align: left;">
+                    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 14px;">
+                        <span style="font-size: 28px;">🦀</span>
+                        <h3 style="color: var(--color-primary); font-size: clamp(16px, 1.8vw, 22px);">GoClaw</h3>
+                    </div>
+                    <p style="font-size: clamp(12px, 1.2vw, 15px); line-height: 2;">
+                        ✓ Enterprise / Team / Tổ chức<br/>
+                        ✓ Phân quyền chặt, kiểm soát rõ ràng<br/>
+                        ✓ Multi-user, multi-department<br/>
+                        ✓ Dữ liệu nhạy cảm (KH, doanh thu)<br/>
+                        ✓ Production + compliance
+                    </p>
+                    <div style="margin-top: 12px; padding: 10px 14px; background: rgba(0,212,170,0.1); border-radius: 8px;">
+                        <p style="font-size: clamp(10px, 1vw, 13px); color: var(--color-primary); font-weight: 500;">
+                            Triết lý: Khoá hết → mở dần theo nhu cầu DN
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SLIDE 11: COMPARISON TABLE ==================== -->
+    <div class="slide bg-grid">
+        <div class="slide-content">
+            <span class="label">So sánh chi tiết</span>
+            <h2 style="margin-bottom: 16px;">Hai sản phẩm, hai triết lý, hai đối tượng</h2>
+            <table class="comparison-table" style="max-width: 920px;">
+                <thead>
+                    <tr>
+                        <th style="width: 26%;">Tiêu chí</th>
+                        <th style="width: 37%;">OpenClaw <span style="font-weight: 400; font-size: 0.85em;">(Personal)</span></th>
+                        <th style="width: 37%;">GoClaw <span style="font-weight: 400; font-size: 0.85em;">(Enterprise)</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Triết lý</td>
+                        <td class="cell-bad">Open-by-default → khoá dần</td>
+                        <td class="cell-good">Closed-by-default → mở dần</td>
+                    </tr>
+                    <tr>
+                        <td>Ngôn ngữ</td>
+                        <td class="cell-bad">TypeScript (single-thread)</td>
+                        <td class="cell-good">Go (native concurrency)</td>
+                    </tr>
+                    <tr>
+                        <td>Multi-user</td>
+                        <td class="cell-bad">1 user / 1 instance</td>
+                        <td class="cell-good">Multi-tenant, concurrent</td>
+                    </tr>
+                    <tr>
+                        <td>Bảo mật</td>
+                        <td class="cell-bad">Opt-in, cấu hình thủ công</td>
+                        <td class="cell-good">5-layer defense-in-depth</td>
+                    </tr>
+                    <tr>
+                        <td>Bộ nhớ</td>
+                        <td class="cell-bad">Chung, không phân tách</td>
+                        <td class="cell-good">Phân tách per-user</td>
+                    </tr>
+                    <tr>
+                        <td>Credentials</td>
+                        <td class="cell-bad">Plaintext</td>
+                        <td class="cell-good">AES-256-GCM encrypted</td>
+                    </tr>
+                    <tr>
+                        <td>Tool Security</td>
+                        <td class="cell-bad">Không shell deny mặc định</td>
+                        <td class="cell-good">7 categories deny + SSRF 3-step</td>
+                    </tr>
+                    <tr>
+                        <td>Audit / Trace</td>
+                        <td class="cell-bad">Không có</td>
+                        <td class="cell-good">Full trace + span + OTLP export</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ==================== SLIDE 12: DEMO LIVE ==================== -->
+    <div class="slide bg-radial">
+        <div class="slide-content">
+            <span class="label gold" style="color: var(--color-warning);">Demo Live</span>
+            <h1 class="slide-title gold" style="font-size: clamp(28px, 4vw, 56px);">
+                Khởi tạo GoClaw Agent<br/>trong thời gian thực
+            </h1>
+            <div class="separator" style="margin: 16px 0; background: var(--gradient-gold);"></div>
+            <div class="timeline animate-stagger" style="margin-top: 24px;">
+                <div class="timeline-step">
+                    <div class="step-num">1</div>
+                    <div class="step-title">Setup</div>
+                    <div class="step-desc">Config, PostgreSQL,<br/>environment</div>
+                </div>
+                <div class="timeline-step">
+                    <div class="step-num">2</div>
+                    <div class="step-title">Tạo Agent</div>
+                    <div class="step-desc">System prompt,<br/>tools, permissions</div>
+                </div>
+                <div class="timeline-step">
+                    <div class="step-num">3</div>
+                    <div class="step-title">Kết nối LLM</div>
+                    <div class="step-desc">Claude / GPT /<br/>Gemini provider</div>
+                </div>
+                <div class="timeline-step">
+                    <div class="step-num">4</div>
+                    <div class="step-title">Chat thử</div>
+                    <div class="step-desc">WebSocket RPC,<br/>real-time streaming</div>
+                </div>
+                <div class="timeline-step">
+                    <div class="step-num">5</div>
+                    <div class="step-title">Xem Traces</div>
+                    <div class="step-desc">Audit log,<br/>token tracking</div>
+                </div>
+            </div>
+            <div style="margin-top: 28px; display: flex; align-items: center; gap: 32px; flex-wrap: wrap; justify-content: center;">
+                <a href="https://t.me/+JS3g3N3w4hRiZTY1" target="_blank" style="text-decoration: none;">
+                    <img src="telegram-qr.png" alt="Telegram QR Code" style="width: clamp(100px, 12vw, 160px); height: clamp(100px, 12vw, 160px); border-radius: 12px; border: 2px solid rgba(0, 212, 170, 0.3);" />
+                </a>
+                <div style="text-align: left;">
+                    <p style="font-size: clamp(13px, 1.4vw, 18px); color: var(--color-text); font-weight: 600; margin-bottom: 6px;">Quét QR để trải nghiệm GoClaw</p>
+                    <a href="https://t.me/+JS3g3N3w4hRiZTY1" target="_blank" style="font-size: clamp(12px, 1.2vw, 16px); color: var(--color-primary); text-decoration: none; font-family: var(--font-mono);">
+                        t.me/+JS3g3N3w4hRiZTY1 →
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SLIDE 13: KEY TAKEAWAYS ==================== -->
+    <div class="slide bg-radial">
+        <div class="slide-content">
+            <span class="label">Key Takeaways</span>
+            <h2 style="margin-bottom: 24px;">Sau buổi chia sẻ hôm nay</h2>
+            <div class="grid-2" style="max-width: 900px; gap: 28px;">
+                <div class="card danger" style="text-align: left;">
+                    <span class="card-icon">⚠️</span>
+                    <h3 style="color: var(--color-danger); font-size: clamp(14px, 1.5vw, 18px);">Nhận thức rủi ro</h3>
+                    <div class="separator danger" style="margin: 10px 0;"></div>
+                    <p style="font-size: clamp(11px, 1.2vw, 15px); line-height: 1.8;">
+                        AI agents triển khai sai kiến trúc = rủi ro bảo mật nghiêm trọng cho DN. Không phải lỗi AI model, mà là lỗi hệ thống bao quanh nó. "Agents of Chaos" từ 38 nhà nghiên cứu hàng đầu đã chứng minh.
+                    </p>
+                </div>
+                <div class="card primary" style="text-align: left;">
+                    <span class="card-icon">💡</span>
+                    <h3 style="color: var(--color-primary); font-size: clamp(14px, 1.5vw, 18px);">Khả năng ứng dụng</h3>
+                    <div class="separator" style="margin: 10px 0;"></div>
+                    <p style="font-size: clamp(11px, 1.2vw, 15px); line-height: 1.8;">
+                        Với kiến trúc closed-by-default, defense-in-depth, multi-tenant — AI agents hoàn toàn có thể hỗ trợ DN từ CSKH, internal ops đến workflow automation mà không lo rò rỉ hay mất kiểm soát.
+                    </p>
+                </div>
+            </div>
+            <div class="quote" style="margin-top: 24px; font-size: clamp(14px, 1.8vw, 22px);">
+                Nhận thức để tìm giải pháp ứng dụng phù hợp tuỳ vào hoàn cảnh hiện tại — AI Agents là xu thế không thể tránh khỏi.
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SLIDE 14: CTA + Q&A ==================== -->
+    <div class="slide bg-grid bg-radial">
+        <div class="slide-content">
+            <h1 class="slide-title" style="font-size: clamp(24px, 3.5vw, 48px);">
+                Sẵn sàng triển khai<br/>AI Agents đúng cách?
+            </h1>
+            <div class="separator" style="margin: 16px 0;"></div>
+            <p class="subtitle" style="margin-bottom: 24px;">
+                Liên hệ để được tư vấn kiến trúc & nhận demo riêng cho doanh nghiệp của bạn
+            </p>
+            <div class="grid-3 animate-stagger" style="max-width: 600px;">
+                <div class="card primary" style="text-align: center; padding: 20px;">
+                    <span style="font-size: 24px; display: block; margin-bottom: 8px;">🌐</span>
+                    <h3 style="font-size: clamp(12px, 1.3vw, 16px);">Website</h3>
+                    <p style="font-size: clamp(11px, 1.1vw, 14px); color: var(--color-primary);">goclaw.sh</p>
+                </div>
+                <div class="card primary" style="text-align: center; padding: 20px;">
+                    <span style="font-size: 24px; display: block; margin-bottom: 8px;">👥</span>
+                    <h3 style="font-size: clamp(12px, 1.3vw, 16px);">Community</h3>
+                    <p style="font-size: clamp(11px, 1.1vw, 14px); color: var(--color-primary);">nextlevelbuilder.io</p>
+                </div>
+                <div class="card primary" style="text-align: center; padding: 20px;">
+                    <span style="font-size: 24px; display: block; margin-bottom: 8px;">🚀</span>
+                    <h3 style="font-size: clamp(12px, 1.3vw, 16px);">1-Click Deploy</h3>
+                    <p style="font-size: clamp(11px, 1.1vw, 14px); color: var(--color-primary);">tose.sh</p>
+                </div>
+            </div>
+            <div class="card warning" style="max-width: 600px; padding: 16px 24px; text-align: center; margin-top: 20px;">
+                <p style="font-size: clamp(11px, 1.2vw, 15px); line-height: 1.7;">
+                    <strong style="color: var(--color-warning);">Active Development</strong> — nhiều breaking changes<br/>
+                    <span style="color: var(--color-text-dim);">Dự kiến ra mắt chính thức: <strong style="color: var(--color-primary);">Tháng 04/2026</strong></span>
+                </p>
+            </div>
+            <div style="margin-top: 20px;">
+                <span style="font-family: var(--font-heading); font-weight: 700; font-size: clamp(22px, 3vw, 40px); color: var(--color-primary);">Q&A</span>
+                <p style="font-size: clamp(13px, 1.4vw, 17px); color: var(--color-text-dim); margin-top: 6px;">Cảm ơn các bạn đã tham dự!</p>
+            </div>
+        </div>
+        <div class="brand-logo">goclaw.sh &bull; nextlevelbuilder.io</div>
+    </div>
+
+    </div><!-- /.slide-deck -->
+
+    <!-- Navigation -->
+    <div class="nav-controls">
+        <button class="nav-btn" onclick="prevSlide()" title="Previous (←)">←</button>
+        <span class="slide-counter"><span id="current">1</span> / <span id="total">14</span></span>
+        <button class="nav-btn" onclick="nextSlide()" title="Next (→)">→</button>
+    </div>
+
+    <script>
+        let current = 1;
+        const total = document.querySelectorAll('.slide').length;
+        document.getElementById('total').textContent = total;
+
+        function showSlide(n) {
+            if (n < 1) n = 1;
+            if (n > total) n = total;
+            current = n;
+            document.querySelectorAll('.slide').forEach((s, i) => {
+                s.classList.toggle('active', i === n - 1);
+            });
+            document.getElementById('current').textContent = n;
+            document.getElementById('progressBar').style.width = (n / total * 100) + '%';
+            history.replaceState(null, '', '#' + n);
+        }
+
+        function nextSlide() { showSlide(current + 1); }
+        function prevSlide() { showSlide(current - 1); }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+            if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+        });
+
+        let touchStartX = 0;
+        document.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; });
+        document.addEventListener('touchend', (e) => {
+            const diff = touchStartX - e.changedTouches[0].clientX;
+            if (Math.abs(diff) > 50) {
+                if (diff > 0) nextSlide();
+                else prevSlide();
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.nav-controls')) nextSlide();
+        });
+
+        const hashSlide = parseInt(location.hash.replace('#', ''), 10);
+        showSlide(hashSlide >= 1 && hashSlide <= total ? hashSlide : 1);
+    </script>
+</body>
+</html>
